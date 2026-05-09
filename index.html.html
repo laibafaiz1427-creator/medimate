@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediMate - Your Smart Health & Medication Companion</title>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 20px rgba(30,60,114,0.3);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo i {
+            font-size: 32px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, rgba(30,60,114,0.95) 0%, rgba(42,82,152,0.95) 100%);
+            color: white;
+            padding: 100px 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1.5" fill="rgba(255,255,255,0.05)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            opacity: 0.5;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            margin-bottom: 2rem;
+            opacity: 0.95;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin: 4rem 0;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: block;
+        }
+
+        /* Features Section */
+        .features {
+            padding: 100px 0;
+            background: white;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 3rem;
+            font-weight: 700;
+            color: #1e3c72;
+            margin-bottom: 3rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2.5rem;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            transition: all 0.4s;
+            border-top: 4px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #4facfe, #00f2fe, #4facfe);
+            transform: scaleX(0);
+            transition: transform 0.4s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 30px 80px rgba(0,0,0,0.15);
+        }
+
+        .feature-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .feature-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            margin-bottom: 1.5rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 1rem;
+        }
+
+        /* Dashboard Demo */
+        .dashboard-demo {
+            padding: 100px 0;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2.5rem;
+            align-items: start;
+        }
+
+        .main-dashboard {
+            background: white;
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .welcome-user {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e3c72;
+        }
+
+        .adherence-score {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 16px;
+            font-weight: 600;
+        }
+
+        .pill-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .timeline-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.5rem;
+            background: #f8fafc;
+            border-radius: 16px;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+
+        .timeline-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .timeline-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .pill-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.25rem;
+        }
+
+        .timeline-info h4 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e3c72;
+            margin-bottom: 0.25rem;
+        }
+
+        .timeline-info p {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .check-btn {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            background: #10b981;
+            color: white;
+            font-size: 1.25rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .check-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .check-btn.taken {
+            background: #059669;
+            animation: checkPulse 0.6s ease;
+        }
+
+        @keyframes checkPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .sidebar-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .progress-ring {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 1rem;
+        }
+
+        .progress-ring svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .progress-ring circle {
+            fill: none;
+            stroke: #e5e7eb;
+            stroke-width: 12;
+            stroke-linecap: round;
+            r: 52;
+            cx: 60;
+            cy: 60;
+        }
+
+        .progress-ring .progress {
+            stroke: #10b981;
+            stroke-dasharray: 327;
+            stroke-dashoffset: 82;
+            transition: stroke-dashoffset 1.5s ease;
+        }
+
+        .score-display {
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1e3c72;
+            margin-bottom: 0.5rem;
+        }
+
+        .chart-container {
+            height: 300px;
+            margin-bottom: 1rem;
+        }
+
+        /* Pharmacy Section */
+        .pharmacy-section {
+            padding: 100px 0;
+            background: white;
+        }
+
+        .map-container {
+            height: 500px;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        #pharmacyMap {
+            height: 100%;
+            width: 100%;
+        }
+
+        .pharmacy-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .pharmacy-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .pharmacy-card:hover {
+            border-color: #4facfe;
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(79,172,254,0.2);
+        }
+
+        /* CTA Section */
+        .cta {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 100px 0;
+            text-align: center;
+        }
+
+        .cta h2 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Footer */
+        .footer {
+            background: #1e1b4b;
+            color: rgba(255,255,255,0.8);
+            padding: 4rem 0 2rem;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .footer h4 {
+            color: white;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Utilities */
+        .text-gradient {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            font-size: 1.25rem;
+            color: #64748b;
+            max-width: 600px;
+            margin: 0 auto 3rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-heartbeat"></i>
+                    MediMate
+                </div>
+                <div class="header-actions">
+                    <a href="#dashboard" class="btn btn-secondary">
+                        <i class="fas fa-tachometer-alt"></i>
+                        Live Demo
+                    </a>
+                    <a href="#download" class="btn btn-primary">
+                        <i class="fas fa-download"></i>
+                        Download App
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>Your Smart Health & Medication Companion</h1>
+                <p>AI-powered medication management that adapts to your routine. 
+                   Never miss a dose again with smart reminders, health tracking, 
+                   and emergency alerts for you and your loved ones.</p>
+                
+                <div class="stats">
+                    <div class="stat-card">
+                        <span class="stat-number">50%</span>
+                        <div>Reduced medication non-adherence</div>
+                        <div style="font-size: 0.9rem; opacity: 0.8;">WHO 2023 Study</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number">24/7</span>
+                        <div>Emergency SOS</div>
+                        <div style="font-size: 0.9rem; opacity: 0.8;">Caregiver alerts</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number">1M+</span>
+                        <div>Happy users</div>
+                        <div style="font-size: 0.9rem; opacity: 0.8;">Chronic patients</div>
+                    </div>
+                </div>
+
+                <a href="#dashboard" class="btn btn-primary" style="font-size: 1.1rem; padding: 18px 36px;">
+                    <i class="fas fa-rocket"></i>
+                    Try Live Demo
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features" id="features">
+        <div class="container">
+            <h2 class="section-title">Key Features</h2>
+            <p class="section-subtitle">Everything you need for perfect medication management in one place</p>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h3>AI-Powered Scheduling</h3>
+                    <p>Smart algorithms adapt to your daily routine and suggest optimal dosage intervals based on medication type and your lifestyle patterns.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <h3>Pharmacy Integration</h3>
+                    <p>Real-time pharmacy availability, one-tap refill requests, and estimated delivery times through local pharmacy API partnerships.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h3>Emergency SOS</h3>
+                    <p>Automatic caregiver alerts with GPS location if 3 consecutive doses are missed. Peace of mind for you and your family.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h3>Health Dashboard</h3>
+                    <p>Visual graphs tracking medication adherence, blood pressure, glucose levels, and heart rate with doctor-shareable PDF reports.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <h3>AI Chat Support</h3>
+                    <p>24/7 AI chatbot for drug interaction queries with escalation to certified pharmacists via live chat when needed.</p>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-globe"></i>
+                    </div>
+                    <h3>Multi-Language</h3>
+                    <p>Full regional accessibility with support for multiple languages and localized pharmacy integrations.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Live Dashboard Demo -->
+    <section class="dashboard-demo" id="dashboard">
+        <div class="container">
+            <h2 class="section-title">Live Dashboard Demo</h2>
+            <p class="section-subtitle">Experience MediMate's powerful dashboard in real-time</p>
+            
+            <div class="dashboard-grid">
+                <div class="main-dashboard">
+                    <div class="dashboard-header">
+                        <div class="welcome-user">
+                            👋 Hello, John Doe!
+                            <div style="font-size: 0.9rem; color: #64748b; font-weight: 400;">
+                                Today • December 15, 2024
+                            </div>
+                        </div>
+                        <div class="adherence-score">
+                            <i class="fas fa-chart-line"></i>
+                            92% This Week
+                        </div>
+                    </div>
+
+                    <h3 style="margin-bottom: 1.5rem; color: #1e3c72; font-size: 1.5rem;">📅 Today's Medications</h3>
+                    
+                    <div class="pill-timeline" id="pillTimeline">
+                        <!-- Dynamic content -->
+                    </div>
+
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <button class="btn btn-primary" onclick="addMedication()">
+                            <i class="fas fa-plus"></i> Add Medication
+                        </button>
+                        <button class="btn btn-secondary" onclick="generateReport()">
+                            <i class="fas fa-file-pdf"></i> Generate Report
+                        </button>
+                        <button class="btn" style="background: #ef4444; color: white;" onclick="emergencySOS()">
+                            <i class="fas fa-exclamation-triangle"></i> Emergency SOS
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sidebar-cards">
+                    <div class="card">
+                        <h4 style="color: #1e3c72; margin-bottom: 1rem;">Weekly Adherence</h4>
+                        <div class="progress-ring">
+                            <svg viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="52"></circle>
+                                <circle class="progress" cx="60" cy="60" r="52" stroke-dashoffset="82"></circle>
+                            </svg>
+                        </div>
+                        <div class="score-display" id="weeklyScore">92%</div>
+                        <p style="text-align: center; color: #64748b;">This Week</p>
+                    </div>
+
+                    <div class="card">
+                        <h4 style="color: #1e3c72; margin-bottom: 1.5rem;">Vital Trends</h4>
+                        <div class="chart-container">
+                            <canvas id="vitalsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pharmacy Locator -->
+    <section class="pharmacy-section">
+        <div class="container">
+            <h2 class="section-title">🗺️ Pharmacy Locator</h2>
+            <p class="section-subtitle">Find nearby pharmacies and request refills instantly</p>
+            
+            <div class="map-container">
+                <div id="pharmacyMap"></div>
+            </div>
+
+            <div class="pharmacy-list" id="pharmacyList">
+                <!-- Dynamic pharmacy cards -->
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta" id="download">
+        <div class="container">
+            <h2>Ready to Transform Your Health Management?</h2>
+            <p style="font-size: 1.25rem; margin-bottom: 3rem; opacity: 0.95;">
+                Join thousands of patients managing their medications better with MediMate
+            </p>
+            <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                <a href="#" class="btn btn-primary" style="font-size: 1.1rem; padding: 18px 36px;">
+                    <i class="fab fa-android"></i> Android App
+                </a>
+                <a href="#" class="btn btn-secondary" style="font-size: 1.1rem; padding: 18px 36px;">
+                    <i class="fab fa-apple"></i> iOS App
+                </a>
+                <a href="#" class="btn" style="background: rgba(255,255,255,0.2); color: white; font-size: 1.1rem; padding: 18px 36px;">
+                    <i class="fas fa-globe"></i> Web Version
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <h4>MediMate</h4>
+                    <p>Your trusted health companion for medication management and wellness tracking.</p>
+                </div>
+                <div>
+                    <h4>Features</h4>
+                    <ul style="list-style: none;">
+                        <li><a href="#" style="color: inherit; text-decoration: none;">AI Scheduling</a></li>
+                        <li><a href="#" style="color: inherit; text-decoration: none;">Emergency SOS</a></li>
+                        <li><a href="#" style="color: inherit; text-decoration: none;">Pharmacy Finder</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Company</h4>
+                    <ul style="list-style: none;">
+                        <li><a href="#" style="color: inherit; text-decoration: none;">About</a></li>
+                        <li><a href="#" style="color: inherit; text-decoration: none;">Contact</a></li>
+                        <li><a href="#" style="color: inherit; text-decoration: none;">Careers</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Support</h4>
+                    <ul style="list-style: none;">
+                        <li><a href="#" style="color: inherit; text-decoration: none;">Help Center</a></li>
+                        <li><a href="#" style="color: inherit; text-decoration: none;">Privacy Policy</a></li>
+                        <li><a href="#" style="color: inherit; text-decoration: none;">Terms of Service</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div style="text-align: center; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                <p>&copy; 2024 MediMate. All rights reserved. | Built with ❤️ for better health</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Demo Data
+        let medications = [
+            { name: 'Metformin 500mg', time: '8:30 AM', timing: 'Breakfast', taken: true, color: '#4facfe' },
+            { name: 'Atenolol 50mg', time: '12:00 PM', timing: 'Lunch', taken: false, color: '#10b981' },
+            { name: 'Atorvastatin 20mg', time: '6:00 PM', timing: 'Dinner', taken: false, color: '#f59e0b' },
+            { name: 'Vitamin D3 2000IU', time: '9:00 PM', timing: 'Bedtime', taken: false, color: '#8b5cf6' }
+        ];
+
+        let pharmacies = [
+            { name: 'MediPharm Central', distance: '0.8 km', hours: '24/7', coords: [40.7128, -74.0060], stock: '✅ In Stock' },
+            { name: 'HealthPlus Pharmacy', distance: '1.2 km', hours: '9AM-10PM', coords: [40.718, -74.010], stock: '✅ In Stock' },
+            { name: 'CareRX Express', distance: '1.8 km', hours: '8AM-11PM', coords: [40.709, -74.002], stock: '⚠️ Low Stock' },
+            { name: 'Wellness Pharmacy', distance: '2.3 km', hours: '10AM-8PM', coords: [40.715, -73.998], stock: '✅ In Stock' }
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTimeline();
+            initVitalsChart();
+            initPharmacyMap();
+            updatePharmacyList();
+            startRealTimeUpdates();
+        });
+
+        // Dashboard Functions
+        function updateTimeline() {
+            const timeline = document.getElementById('pillTimeline');
+            timeline.innerHTML = medications.map(med => `
+                <div class="timeline-item ${med.taken ? 'taken' : ''}">
+                    <div class="timeline-left">
+                        <div class="pill-icon" style="background: linear-gradient(135deg, ${med.color}22 0%, ${med.color}44 100%);">
+                            <i class="fas fa-pills"></i>
+                        </div>
+                        <div class="timeline-info">
+                            <h4>${med.name}</h4>
+                            <p>${med.time} • ${med.timing}</p>
+                        </div>
+                    </div>
+                    <button class="check-btn ${med.taken ? 'taken' : ''}" onclick="markTaken(this)">
+                        <i class="fas ${med.taken ? 'fa-check-circle' : 'fa-circle'}"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function markTaken(btn) {
+            btn.classList.add('taken');
+            btn.innerHTML = '<i class="fas fa-check-circle"></i>';
+            btn.disabled = true;
+            btn.onclick = null;
+            
+            // Update adherence score
+            const takenCount = medications.filter(m => m.taken).length;
+            const score = Math.round((takenCount / medications.length) * 100);
+            document.getElementById('weeklyScore').textContent = `${score}%`;
+            const progress = document.querySelector('.progress');
+            const offset = 327 - (327 * score / 100);
+            progress.style.strokeDashoffset = offset;
+        }
+
+        function addMedication() {
+            const newMed = {
+                name: `New Medication ${medications.length + 1}`,
+                time: new Date(Date.now() + Math.random() * 24 * 60 * 60 * 1000).toLocaleTimeString([], {hour: 'numeric', minute:'2-digit'}),
+                timing: ['Breakfast', 'Lunch', 'Dinner', 'Bedtime'][Math.floor(Math.random()*4)],
+                taken: false,
+                color: ['#4facfe', '#10b981', '#f59e0b', '#8b5cf6'][Math.floor(Math.random()*4)]
+            };
+            medications.unshift(newMed);
+            updateTimeline();
+        }
+
+        function generateReport() {
+            const score = document.getElementById('weeklyScore').textContent;
+            alert(`📊 Health Report Generated!\n\nWeekly Adherence: ${score}\n\nReport includes:\n• Medication history\n• Vital trends\n• Compliance heatmap\n\n✓ Ready to share with doctor`);
+        }
+
+        function emergencySOS() {
+            document.body.style.animation = 'shake 0.5s infinite';
+            setTimeout(() => {
+                document.body.style.animation = '';
+                alert('🚨 EMERGENCY SOS ACTIVATED!\n\n✅ Caregiver notified\n✅ GPS location shared\n✅ Last known vitals sent\n\nResponse time: < 5 minutes');
+            }, 1000);
+        }
+
+        // Charts
+        function initVitalsChart() {
+            const ctx = document.getElementById('vitalsChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Blood Pressure (mmHg)',
+                        data: [118, 122, 119, 121, 117, 120, 119],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Glucose (mg/dL)',
+                        data: [108, 112, 105, 109, 107, 110, 106],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: false,
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Pharmacy Map
+        function initPharmacyMap() {
+            const map = L.map('pharmacyMap').setView([40.7128, -74.0060], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            pharmacies.forEach((pharm, index) => {
+                const marker = L.marker(pharm.coords).addTo(map);
+                marker.bindPopup(`
+                    <div style="min-width: 250px;">
+                        <h4 style="margin-bottom: 0.5rem; color: #1e3c72;">${pharm.name}</h4>
+                        <p><strong>Distance:</strong> ${pharm.distance}</p>
+                        <p><strong>Hours:</strong> ${pharm.hours}</p>
+                        <p style="color: ${pharm.stock.includes('✅') ? '#10b981' : '#f59e0b'}">${pharm.stock}</p>
+                        <button onclick="requestRefill(${index})" style="width: 100%; margin-top: 1rem; padding: 0.75rem; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500;">Request Refill</button>
+                    </div>
+                `);
+            });
+        }
+
+        function updatePharmacyList() {
+            const list = document.getElementById('pharmacyList');
+            list.innerHTML = pharmacies.map(pharm => `
+                <div class="pharmacy-card" onclick="requestRefill(${pharmacies.indexOf(pharm)})">
+                    <h4 style="color: #1e3c72; margin-bottom: 0.5rem;">${pharm.name}</h4>
+                    <p style="margin-bottom: 0.25rem;"><i class="fas fa-map-marker-alt"></i> ${pharm.distance}</p>
+                    <p style="margin-bottom: 0.5rem; opacity: 0.8;">${pharm.hours}</p>
+                    <span style="padding: 0.25rem 0.75rem; background: ${pharm.stock.includes('✅') ? '#dcfce7' : '#fef3c7'}; color: ${pharm.stock.includes('✅') ? '#166534' : '#92400e'}; border-radius: 20px; font-size: 0.85rem; font-weight: 500;">${pharm.stock}</span>
+                </div>
+            `).join('');
+        }
+
+        function requestRefill(index) {
+            const pharm = pharmacies[index];
+            alert(`✅ Refill request sent to ${pharm.name}!\n\n📍 Distance: ${pharm.distance}\n⏱️ Estimated delivery: 45-90 minutes\n💳 Payment: Cash on delivery or online`);
+        }
+
+        // Real-time Updates
+        function startRealTimeUpdates() {
+            setInterval(() => {
+                // Simulate new medication occasionally
+                if (Math.random() > 0.85) {
+                    addMedication();
+                }
+                
+                // Update time in medications
+                medications.forEach(med => {
+                    if (!med.taken) {
+                        const now = new Date();
+                        med.time = now.toLocaleTimeString([], {hour: 'numeric', minute:'2-digit'});
+                    }
+                });
+                updateTimeline();
+            }, 15000);
+        }
+
+        // Smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Add shake animation for emergency
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-10px); }
+                75% { transform: translateX(10px); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
